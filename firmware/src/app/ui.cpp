@@ -3801,10 +3801,9 @@ static uint32_t anim_seq;
 // A PSBT past 64 parts of 30 bytes (about 1.9 KB: several inputs with their
 // previous transactions) goes in 256-byte parts instead, the most a part
 // we read takes: a 69-module QR, 2 px on the card, 3 px full screen. A webcam
-// held still at the
-// screen reads every one (Sparrow at 480p too), so 5.8 KB comes in about
-// 12 s in Sparrow and 8 s in Dove, against some 50 s at 64 frames of 91
-// bytes (firmware/docs/dense-qr-test.md).
+// held still at the screen reads every one (Sparrow at 480p too), so 5.8 KB
+// comes in about 12 s in Sparrow and 8 s in Dove, against some 50 s at 64
+// frames of 91 bytes (firmware/docs/dense-qr-test.md).
 #define SIGNED_MAX_FRAMES 64
 #define DENSE_FRAGMENT_LEN 256
 
@@ -3817,15 +3816,18 @@ static lv_obj_t *qr_full, *qr_full_canvas;
 // webcam that can't read what the Signed screen picked. One scale, shown as
 // the pixels a module gets: the bytes in a part are set so that its QR is the
 // largest version with modules of that many pixels across the screen (33,
-// 41, 53, 69 and 105 modules), so every size fills the width. Full screen
+// 41, 53, 69 and 105 modules), so every size fills the width, and stays
+// that version as the part numbers in a frame grow (6 px: 24 bytes, where
+// the card's 30 need a 37-module QR from part 24 on). Full screen
 // opens on 6 px, or on 3 px for a long PSBT (signed_long: the card's
 // 256-byte parts, which have 2 px there); the button goes down the scale
 // from there and round again. A size this PSBT is too long for (more than
 // UR_MAX_FRAGMENTS parts) says so in the QR's place. 6 px parts are sent as
 // ordinary ones, the others as dense ones (anim_tick). The card keeps its own
-// parts whatever the button says: a 2 px part's QR would have 1 px there.
+// parts whatever the button says, and isn't drawn while this view covers it:
+// a 2 px part's QR would have 1 px there.
 static const struct { uint16_t fragment; uint8_t px; } QR_SIZES[] = {
-    {FRAGMENT_LEN, 6}, {62, 5}, {132, 4}, {DENSE_FRAGMENT_LEN, 3}, {690, 2},
+    {24, 6}, {62, 5}, {132, 4}, {DENSE_FRAGMENT_LEN, 3}, {690, 2},
 };
 static bool signed_long;   // past SIGNED_MAX_FRAMES ordinary parts
 static uint8_t qr_size;
@@ -3841,6 +3843,7 @@ void ui_qr_size() {
 
 static void qr_full_close_cb(lv_event_t *) {
     lv_obj_delete(qr_full);
+    anim_tick(nullptr);   // the card's own first part, before it shows again
 }
 
 static void qr_full_deleted_cb(lv_event_t *) {
@@ -3904,13 +3907,13 @@ static void anim_tick(lv_timer_t *) {
     static_assert(sizeof(preview_buf) >= 2 * UR_MAX_SEND_FRAGMENT + 128, "a part's text fits");
     anim_seq++;
     size_t frag = qr_full ? QR_SIZES[qr_size].fragment : signed_long ? DENSE_FRAGMENT_LEN : FRAGMENT_LEN;
-    bool dense = frag != FRAGMENT_LEN;
+    bool dense = frag > FRAGMENT_LEN;
     size_t n = ur_encode_part(signed_buf, signed_len, frag, anim_seq, signed_checksum, part, sizeof(preview_buf));
     // Dense parts with one fixed mask: choosing the best of the 8 is most of
     // a frame's time (153 of 212 ms at 256 bytes, against 19 for one), and
     // mask 0 read as well.
-    if (n) qr_set(anim_qr, part, qr_full_canvas, dense ? qrcodegen_Mask_0 : qrcodegen_Mask_AUTO,
-                  qr_full ? QR_SIZES[qr_size].px : 0);
+    if (n) qr_set(qr_full ? qr_full_canvas : anim_qr, part, nullptr,
+                  dense ? qrcodegen_Mask_0 : qrcodegen_Mask_AUTO, qr_full ? QR_SIZES[qr_size].px : 0);
     // A size that would take more parts than a UR of ours has (UR_MAX_FRAGMENTS):
     // say so where the QR would be.
     if (qr_full) {

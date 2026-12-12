@@ -83,7 +83,7 @@ The seed lives in RAM only: Forget seed or unplugging removes it.
    Full screen, a button above the QR changes how fine the frames are, for a
    webcam that can't read what the signer picked. It shows the size on the
    screen, in pixels a module (6 px, or 3 px for those 256-byte parts), and
-   each tap goes down the scale and round again: 6, 5, 4, 3, 2 px (30, 62,
+   each tap goes down the scale and round again: 6, 5, 4, 3, 2 px (24, 62,
    132, 256 and 690 bytes a part: a 33-, 41-, 53-, 69- or 105-module QR,
    each as wide as the screen takes). Coarser frames are easier to read and
    take more of them; at a size that would take more than 128 parts the

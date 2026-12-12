@@ -413,12 +413,15 @@ def test_signed_qr_sizes(dev):
     """Full screen, the button above the QR makes the frames finer or coarser
     for a webcam that can't read what the signer picked: it shows the size on
     the screen (6 px for this PSBT, as without the button) and goes down the
-    scale to 2 px and round again, each size the whole transaction. A PSBT
-    this short is a single 2 px frame."""
+    scale to 2 px and round again, each size the whole transaction. A size
+    stays what the button says as the part numbers grow. A PSBT this short is
+    a single 2 px frame."""
     signed_full_screen(dev, linked_wallet(dev), 3)
     assert "6 px" in dev.texts(), dev.text()
     assert signed_qr_width(dev) == 33 * 6
     first = read_psbt(lambda: signed_frame(dev)).serialize()
+    dev.wait(300 * 100)
+    assert int(dev.read_qr().split("/")[1].split("-")[0]) > 99 and signed_qr_width(dev) == 33 * 6
     shown = "6 px"
     for px, modules in [(5, 41), (4, 53), (3, 69), (2, None), (6, 33)]:
         dev.tap(shown)
